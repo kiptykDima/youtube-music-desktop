@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Youtube Music Desktop",
+  "mainBinaryName": "Youtube Music Desktop",
+  "version": "1.0.0",
+  "identifier": "local.youtube-music-desktop",
+  "build": {
+    "frontendDist": "dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Youtube Music Desktop",
+    "shortDescription": "Light desktop player for YouTube Music",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "displayLanguageSelector": false,
+        "languages": [
+          "Ukrainian",
+          "English"
+        ]
+      }
+    },
+    "category": "Music",
+    "copyright": "MIT License",
+    "longDescription": "Unofficial lightweight desktop client for YouTube Music. Not affiliated with Google or YouTube.",
+    "macOS": {
+      "minimumSystemVersion": "10.15",
+      "signingIdentity": "-"
+    },
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    }
+  }
+}

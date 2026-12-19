@@ -1,0 +1,81 @@
+# Builds installers for Windows, macOS and Linux and attaches them to a draft
+# GitHub Release. Start it by pushing a version tag, e.g.:  git tag v1.0.0 && git push --tags
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin --bundles app,dmg
+          - name: macOS (Intel)
+            os: macos-latest
+            target: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin --bundles app,dmg
+          - name: Windows
+            os: windows-latest
+            target: ""
+            args: --bundles nsis
+          - name: Linux
+            os: ubuntu-22.04
+            target: ""
+            args: --bundles appimage,deb
+
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Youtube Music Desktop ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+          releaseBody: |
+            Unofficial lightweight desktop client for YouTube Music.
+
+            **Which file do I need?**
+            - Windows: `*_x64-setup.exe`
+            - macOS, Apple Silicon (M1/M2/M3/M4): `*_aarch64.dmg`
+            - macOS, Intel: `*_x64.dmg`
+            - Linux: `*.AppImage` or `*.deb`
+
+            **macOS:** the app is not notarized by Apple. After dragging it to Applications,
+            open it once, then go to System Settings → Privacy & Security → "Open Anyway".
+            If macOS says the app is damaged, run: `xattr -cr "/Applications/Youtube Music Desktop.app"`
+
+            **Windows:** SmartScreen may warn about an unknown publisher → "More info" → "Run anyway".
