@@ -1,0 +1,26 @@
+﻿[
+    {
+        "App":  "Youtube Music Desktop",
+        "Processes":  10,
+        "PrivateMB":  489,
+        "ExtensionsMB":  0,
+        "WorkingSetMB":  753,
+        "CpuPct":  0.71
+    },
+    {
+        "App":  "YouTube Music PWA (Chrome)",
+        "Processes":  20,
+        "PrivateMB":  1494,
+        "ExtensionsMB":  436,
+        "WorkingSetMB":  1939,
+        "CpuPct":  0.47
+    },
+    {
+        "App":  "Pear Desktop 3.12.1",
+        "Processes":  7,
+        "PrivateMB":  783,
+        "ExtensionsMB":  0,
+        "WorkingSetMB":  1158,
+        "CpuPct":  7.47
+    }
+]

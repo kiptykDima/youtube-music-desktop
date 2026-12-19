@@ -14,6 +14,40 @@
 > trademarks of Google LLC. The app simply opens `music.youtube.com` in a native window;
 > it does not download, modify or redistribute any content.
 
+## Performance
+
+Compared with the official YouTube Music PWA (installed from Chrome) and [Pear Desktop](https://github.com/pear-devs/pear-desktop) (Electron), on the same PC at the same time.
+
+**Idle**: each app started from a closed state, left on the home page for 45 s, then sampled for 30 s.
+
+| | **Youtube Music Desktop** | YouTube Music PWA (Chrome) | Pear Desktop 3.12.1 |
+|---|---|---|---|
+| Time until the window appears | **0.3 s** | 1.4 s | 31 s ¹ |
+| Memory (private) | **411 MB** | 1409 MB ² | 1188 MB |
+| CPU | **0.3 %** | 1.6 % | 10.7 % |
+| Processes | 9 | 17 | 6 |
+
+**Playing music**: the same track playing in all three apps at once, sampled for 2 minutes.
+
+| | **Youtube Music Desktop** | YouTube Music PWA (Chrome) | Pear Desktop 3.12.1 |
+|---|---|---|---|
+| Memory (private) | **489 MB** | 1494 MB ² | 783 MB |
+| CPU | 0.71 % | **0.47 %** | 7.47 % |
+| Processes | 10 | 20 | 7 |
+
+**Size on disk**
+
+| | **Youtube Music Desktop** | YouTube Music PWA (Chrome) | Pear Desktop 3.12.1 |
+|---|---|---|---|
+| Download | **1.1 MB** | needs Chrome | 227 MB (portable) |
+| Installed | **3.3 MB** ³ | 532 MB (Chrome) | 399 MB (unpacked) |
+
+¹ The portable build of Pear unpacks itself on every launch; the installed version starts faster.
+² Includes the Chrome extensions installed in the test profile: 549 MB idle and 436 MB while playing. Without extensions the PWA uses about 860 MB idle and 1060 MB while playing.
+³ The browser engine is not counted: WebView2 is already part of Windows 10/11, macOS has WKWebView built in.
+
+Test PC: Intel Core i5-4460, 16 GB RAM, Windows 10 Pro 22H2, WebView2 159, Chrome 159. Memory is the sum of private bytes of every process in the app's process tree; CPU is the share of all CPU cores. The PWA plays music slightly more efficiently than WebView2; the clear difference is memory and size. Results depend on the PC, account and page state. The scripts are in [`bench/`](bench/), so you can run them yourself.
+
 ## Features
 
 - **Small and light**: ~3 MB app, ~1 MB installer, no bundled browser. Uses WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux.
