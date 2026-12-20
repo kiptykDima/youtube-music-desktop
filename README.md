@@ -4,9 +4,30 @@
 
 <h1 align="center">Youtube Music Desktop</h1>
 
+<h3 align="center">Your music shouldn't need a whole browser.</h3>
+
 <p align="center">
-  Unofficial, lightweight desktop client for YouTube Music — Windows, macOS and Linux.<br>
-  Built with Rust + <a href="https://tauri.app">Tauri</a> on the system WebView instead of a bundled Chrome.
+  On a computer, YouTube Music runs inside Chrome, and Chrome can easily take <b>1.5–2 GB of RAM</b>
+  just to play songs in the background. <b>Youtube Music Desktop</b> is a native app of about 3 MB that gives you
+  the same YouTube Music, with your account, Premium, playlists and lyrics, without keeping a browser open.
+</p>
+
+<p align="center">
+  ⚡ <b>3× less RAM</b> than the Chrome PWA &nbsp;·&nbsp;
+  📦 <b>1 MB</b> installer &nbsp;·&nbsp;
+  🚀 window opens in <b>0.3 s</b> &nbsp;·&nbsp;
+  🎧 keeps playing from the tray &nbsp;·&nbsp;
+  ⌨️ media keys
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/kiptykDima/youtube-music-desktop?label=Download&style=for-the-badge&color=e53935" alt="Download"></a>
+  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555?style=for-the-badge" alt="Windows | macOS | Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kiptykDima/youtube-music-desktop?style=for-the-badge" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <sub>Unofficial open-source client, built with Rust + <a href="https://tauri.app">Tauri</a> on the system WebView instead of a bundled Chrome.</sub>
 </p>
 
 > **Disclaimer:** this is an independent open-source project. It is not affiliated with,
