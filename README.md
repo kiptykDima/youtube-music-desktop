@@ -7,8 +7,8 @@
 <h3 align="center">Your music shouldn't need a whole browser.</h3>
 
 <p align="center">
-  On a computer, YouTube Music runs inside Chrome, and Chrome can easily take <b>1.5–2 GB of RAM</b>
-  just to play songs in the background. <b>Youtube Music Desktop</b> is a native app of about 3 MB that gives you
+  On a computer, YouTube Music runs inside a web browser, whether that's Chrome, Edge, Firefox or Opera,
+  and the browser can easily take <b>1.5–2 GB of RAM</b> just to play songs in the background. <b>Youtube Music Desktop</b> is a native app of about 3 MB that gives you
   the same YouTube Music, with your account, Premium, playlists and lyrics, without keeping a browser open.
 </p>
 
