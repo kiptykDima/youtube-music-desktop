@@ -58,12 +58,24 @@ static MINIMIZED: AtomicBool = AtomicBool::new(false);
 
 fn show(w: &WebviewWindow) {
     set_low(w, TRIMMING.load(Ordering::SeqCst));
+    #[cfg(windows)]
+    let _ = w.set_skip_taskbar(false);
     let _ = w.show();
     let _ = w.unminimize();
     let _ = w.set_focus();
 }
 
+/// Send the window to the tray. On Windows it is minimized and taken off the
+/// taskbar instead of hidden: a hidden window makes Task Manager list every
+/// WebView2 process separately under "Background processes", while a minimized
+/// one keeps them grouped under the app. Memory is freed the same way.
 fn hide(w: &WebviewWindow) {
+    #[cfg(windows)]
+    {
+        let _ = w.set_skip_taskbar(true);
+        let _ = w.minimize();
+    }
+    #[cfg(not(windows))]
     let _ = w.hide();
     set_low(w, true);
 }
