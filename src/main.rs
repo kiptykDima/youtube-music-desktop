@@ -199,8 +199,23 @@ async fn check_update(app: AppHandle, manual: bool) {
             &format!("У вас остання версія ({}).", app.package_info().version),
             false,
         ),
-        Err(e) if manual => message(&app, &format!("Не вдалося перевірити оновлення:\n{e}"), true),
+        Err(e) if manual => message(&app, &update_error_text(&e), true),
         _ => {}
+    }
+}
+
+/// A plain-language explanation for the tray "check for updates" dialog.
+fn update_error_text(e: &tauri_plugin_updater::Error) -> String {
+    use tauri_plugin_updater::Error;
+    match e {
+        // The release has no update info (e.g. it was built before auto-update existed).
+        Error::ReleaseNotFound | Error::TargetNotFound(_) | Error::TargetsNotFound(_) => {
+            "Інформації про нову версію поки немає. Спробуйте пізніше.".into()
+        }
+        Error::Reqwest(_) | Error::Network(_) => {
+            "Немає зв'язку з сервером оновлень. Перевірте підключення до інтернету і спробуйте ще раз.".into()
+        }
+        other => format!("Не вдалося перевірити оновлення.\n\nДеталі: {other}"),
     }
 }
 
