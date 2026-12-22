@@ -6,6 +6,8 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
 
 const MAIN: &str = "main";
@@ -47,8 +49,15 @@ fn player(app: &AppHandle, action: Player) {
     }
 }
 
+/// True while the one-off memory trim after startup is running.
+static TRIMMING: AtomicBool = AtomicBool::new(false);
+/// The level last sent to WebView2, so repeated window events don't resend it.
+static LOW: AtomicBool = AtomicBool::new(false);
+/// Whether the window was minimized at the last window event.
+static MINIMIZED: AtomicBool = AtomicBool::new(false);
+
 fn show(w: &WebviewWindow) {
-    mem_level(w, false);
+    set_low(w, TRIMMING.load(Ordering::SeqCst));
     let _ = w.show();
     let _ = w.unminimize();
     let _ = w.set_focus();
@@ -56,7 +65,40 @@ fn show(w: &WebviewWindow) {
 
 fn hide(w: &WebviewWindow) {
     let _ = w.hide();
-    mem_level(w, true);
+    set_low(w, true);
+}
+
+/// Low memory mode while the window is hidden, minimized or being trimmed.
+fn refresh(w: &WebviewWindow) {
+    let minimized = w.is_minimized().unwrap_or(false);
+    // WebView2 is not told about minimizing on its own, so the page still
+    // counts as visible and keeps its memory. Report it as hidden; audio keeps playing.
+    if MINIMIZED.swap(minimized, Ordering::SeqCst) != minimized {
+        webview_visible(w, !minimized);
+    }
+    let away = !w.is_visible().unwrap_or(true) || minimized;
+    set_low(w, away || TRIMMING.load(Ordering::SeqCst));
+}
+
+fn set_low(w: &WebviewWindow, low: bool) {
+    if LOW.swap(low, Ordering::SeqCst) != low {
+        mem_level(w, low);
+    }
+}
+
+/// Startup leaves a lot of one-time data in RAM (scripts, caches, first render).
+/// Once the page has settled, switch to low memory mode for a few seconds so
+/// Windows moves that data out, then go back to normal.
+fn trim_after_startup(app: AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(30));
+        let Some(w) = app.get_webview_window(MAIN) else { return };
+        TRIMMING.store(true, Ordering::SeqCst);
+        refresh(&w);
+        std::thread::sleep(Duration::from_secs(5));
+        TRIMMING.store(false, Ordering::SeqCst);
+        refresh(&w);
+    });
 }
 
 fn toggle(app: &AppHandle) {
@@ -69,7 +111,7 @@ fn toggle(app: &AppHandle) {
     }
 }
 
-/// When hidden in the tray, ask WebView2 to keep as little memory as possible.
+/// Ask WebView2 to keep as little memory as possible (or go back to normal).
 #[cfg(windows)]
 fn mem_level(w: &WebviewWindow, low: bool) {
     let _ = w.with_webview(move |wv| unsafe {
@@ -90,6 +132,17 @@ fn mem_level(w: &WebviewWindow, low: bool) {
 
 #[cfg(not(windows))]
 fn mem_level(_w: &WebviewWindow, _low: bool) {}
+
+/// Tell WebView2 whether its page is on screen (hidden pages render nothing).
+#[cfg(windows)]
+fn webview_visible(w: &WebviewWindow, visible: bool) {
+    let _ = w.with_webview(move |wv| unsafe {
+        let _ = wv.controller().SetIsVisible(visible);
+    });
+}
+
+#[cfg(not(windows))]
+fn webview_visible(_w: &WebviewWindow, _visible: bool) {}
 
 fn main() {
     tauri::Builder::default()
@@ -170,15 +223,21 @@ fn main() {
                     }
                 })
                 .build(app)?;
+
+            trim_after_startup(app.handle().clone());
             Ok(())
         })
         // Close button hides to tray; music keeps playing.
+        // Minimizing or restoring the window switches the memory mode.
         .on_window_event(|w, e| {
-            if let WindowEvent::CloseRequested { api, .. } = e {
-                api.prevent_close();
-                if let Some(wv) = w.app_handle().get_webview_window(w.label()) {
+            let Some(wv) = w.app_handle().get_webview_window(w.label()) else { return };
+            match e {
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
                     hide(&wv);
                 }
+                WindowEvent::Resized(_) | WindowEvent::Focused(_) => refresh(&wv),
+                _ => {}
             }
         })
         .build(tauri::generate_context!())
