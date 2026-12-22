@@ -76,7 +76,7 @@ Test PC: Intel Core i5-4460, 16 GB RAM, Windows 10 Pro 22H2, WebView2 159, Chrom
 - **Tray / menu bar**: closing the window sends it to the tray and the music keeps playing. Tray menu has play/pause, next and previous.
 - **Media keys**: play/pause, next, previous.
 - **Frees memory when you're not looking** (Windows): in the tray, when minimized, and once ~30 s after launch, the WebView releases data it doesn't need right now. In our tests: 325 → 120 MB after minimizing.
-- **Automatic updates**: checks GitHub Releases at launch and every 6 hours, asks before installing, and restarts in a few seconds. Updates are signed, so the app installs only official builds. You can also check from the tray menu. Works on Windows, macOS and the Linux AppImage; the `.deb` package is updated manually.
+- **Automatic updates**: checks GitHub Releases at launch and every 6 hours, asks before installing, and restarts in a few seconds. Updates are signed, so the app installs only official builds. You can also check from the tray menu. Works on Windows, macOS and Linux (AppImage and `.deb`; the `.deb` update asks for your administrator password).
 - **Single instance** and **remembers** window size and position.
 
 ## Download
