@@ -302,6 +302,10 @@ fn main() {
                 }
             }
 
+            // Greyed-out header so the installed version is always visible.
+            let version = format!("Youtube Music Desktop {}", app.package_info().version);
+            let version_i = MenuItem::with_id(app, "version", &version, false, None::<&str>)?;
+            let sep0 = PredefinedMenuItem::separator(app)?;
             let toggle_i = MenuItem::with_id(app, "toggle", "Показати / сховати", true, None::<&str>)?;
             let play_i = MenuItem::with_id(app, "play", "Пауза / відтворення", true, None::<&str>)?;
             let next_i = MenuItem::with_id(app, "next", "Наступний трек", true, None::<&str>)?;
@@ -312,12 +316,12 @@ fn main() {
             let quit_i = MenuItem::with_id(app, "quit", "Вийти", true, None::<&str>)?;
             let menu = Menu::with_items(
                 app,
-                &[&toggle_i, &play_i, &next_i, &prev_i, &sep, &update_i, &sep2, &quit_i],
+                &[&version_i, &sep0, &toggle_i, &play_i, &next_i, &prev_i, &sep, &update_i, &sep2, &quit_i],
             )?;
 
             TrayIconBuilder::with_id("tray")
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Youtube Music Desktop")
+                .tooltip(&version)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
