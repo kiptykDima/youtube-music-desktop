@@ -14,7 +14,7 @@
 
 <p align="center">
   ⚡ <b>3× less RAM</b> than the Chrome PWA &nbsp;·&nbsp;
-  📦 <b>1 MB</b> installer &nbsp;·&nbsp;
+  📦 <b>2 MB</b> installer &nbsp;·&nbsp;
   🚀 window opens in <b>0.3 s</b> &nbsp;·&nbsp;
   🎧 keeps playing from the tray &nbsp;·&nbsp;
   ⌨️ media keys
@@ -60,7 +60,7 @@ Compared with the official YouTube Music PWA (installed from Chrome) and [Pear D
 
 | | **Youtube Music Desktop** | YouTube Music PWA (Chrome) | Pear Desktop 3.12.1 |
 |---|---|---|---|
-| Download | **1.1 MB** | needs Chrome | 227 MB (portable) |
+| Download | **1.9 MB** | needs Chrome | 227 MB (portable) |
 | Installed | **3.3 MB** ³ | 532 MB (Chrome) | 399 MB (unpacked) |
 
 ¹ The portable build of Pear unpacks itself on every launch; the installed version starts faster.
@@ -71,11 +71,12 @@ Test PC: Intel Core i5-4460, 16 GB RAM, Windows 10 Pro 22H2, WebView2 159, Chrom
 
 ## Features
 
-- **Small and light**: ~3 MB app, ~1 MB installer, no bundled browser. Uses WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux.
+- **Small and light**: ~3 MB app, ~2 MB installer, no bundled browser. Uses WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux.
 - **Full YouTube Music**: sign in with your Google account; Premium, playlists, lyrics and recommendations all work as on the website.
-- **Tray / menu bar**: closing the window hides it and the music keeps playing. Tray menu has play/pause, next and previous.
+- **Tray / menu bar**: closing the window sends it to the tray and the music keeps playing. Tray menu has play/pause, next and previous.
 - **Media keys**: play/pause, next, previous.
-- **Uses less memory while hidden** (Windows): the WebView is asked to release memory when the window is in the tray.
+- **Frees memory when you're not looking** (Windows): in the tray, when minimized, and once ~30 s after launch, the WebView releases data it doesn't need right now. In our tests: 325 → 120 MB after minimizing.
+- **Automatic updates**: checks GitHub Releases at launch and every 6 hours, asks before installing, and restarts in a few seconds. Updates are signed, so the app installs only official builds. You can also check from the tray menu. Works on Windows, macOS and the Linux AppImage; the `.deb` package is updated manually.
 - **Single instance** and **remembers** window size and position.
 
 ## Download
@@ -120,16 +121,23 @@ npm run build    # build an installer into target/release/bundle/
 
 On macOS, `npm run build -- --bundles app,dmg` builds the `.app` and `.dmg`.
 
-## Releasing
-
-Push a version tag and GitHub Actions builds installers for all platforms into a draft release:
+Release builds also sign the update files, which needs the project's private key. Without it, build with update files turned off:
 
 ```sh
-git tag v1.0.1
-git push origin v1.0.1
+npm run build -- --config "{\"bundle\":{\"createUpdaterArtifacts\":false}}"
 ```
 
-Then review the draft on the Releases page and publish it.
+## Releasing
+
+1. Bump `version` in `Cargo.toml`, `tauri.conf.json` and `package.json`.
+2. Push a version tag. GitHub Actions builds and signs installers for all platforms into a draft release, together with the `latest.json` the app reads for updates:
+   ```sh
+   git tag v1.1.1
+   git push origin v1.1.1
+   ```
+3. Review the draft on the Releases page and publish it. Installed apps pick the update up within 6 hours, or right away from the tray menu.
+
+The signing key lives in the repository secret `TAURI_SIGNING_PRIVATE_KEY`; the matching public key is in `tauri.conf.json`. If the key is lost, installed apps can no longer be updated automatically.
 
 ## License
 

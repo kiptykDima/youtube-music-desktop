@@ -156,6 +156,88 @@ fn webview_visible(w: &WebviewWindow, visible: bool) {
 #[cfg(not(windows))]
 fn webview_visible(_w: &WebviewWindow, _visible: bool) {}
 
+/// How often the app looks for a new release while it is running.
+const UPDATE_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
+
+/// Checks GitHub Releases for a newer version. `manual` = started from the tray
+/// menu, so "no update" and errors are reported too; automatic checks stay quiet.
+async fn check_update(app: AppHandle, manual: bool) {
+    use tauri_plugin_updater::UpdaterExt;
+
+    let mut builder = app.updater_builder();
+    // Lets a test build point at a local server; signatures are still checked.
+    if let Ok(url) = std::env::var("YMD_UPDATE_ENDPOINT") {
+        if let Ok(url) = url.parse() {
+            builder = match builder.endpoints(vec![url]) {
+                Ok(b) => b,
+                Err(_) => return,
+            };
+        }
+    }
+    let result = match builder.build() {
+        Ok(updater) => updater.check().await,
+        Err(e) => Err(e),
+    };
+
+    match result {
+        Ok(Some(update)) => {
+            let text = format!(
+                "Доступна нова версія {} (у вас {}).\n\nОновити зараз? Програма перезапуститься, це займе кілька секунд.",
+                update.version, update.current_version
+            );
+            if !ask(&app, &text, "Оновити", "Пізніше").await {
+                return;
+            }
+            match update.download_and_install(|_, _| {}, || {}).await {
+                // On Windows the installer closes the app itself; elsewhere restart.
+                Ok(()) => app.restart(),
+                Err(e) => message(&app, &format!("Не вдалося встановити оновлення:\n{e}"), true),
+            }
+        }
+        Ok(None) if manual => message(
+            &app,
+            &format!("У вас остання версія ({}).", app.package_info().version),
+            false,
+        ),
+        Err(e) if manual => message(&app, &format!("Не вдалося перевірити оновлення:\n{e}"), true),
+        _ => {}
+    }
+}
+
+/// Yes/no dialog that waits for the answer without blocking the UI thread.
+async fn ask(app: &AppHandle, text: &str, yes: &str, no: &str) -> bool {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .message(text)
+        .title("Оновлення Youtube Music Desktop")
+        .buttons(MessageDialogButtons::OkCancelCustom(yes.into(), no.into()))
+        .show(move |ok| {
+            let _ = tx.send(ok);
+        });
+    rx.await.unwrap_or(false)
+}
+
+fn message(app: &AppHandle, text: &str, error: bool) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    app.dialog()
+        .message(text)
+        .title("Оновлення Youtube Music Desktop")
+        .kind(if error { MessageDialogKind::Error } else { MessageDialogKind::Info })
+        .show(|_| {});
+}
+
+/// First check shortly after launch, then every few hours.
+fn auto_update(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        loop {
+            check_update(app.clone(), false).await;
+            tokio::time::sleep(UPDATE_INTERVAL).await;
+        }
+    });
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -164,6 +246,8 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, sc, ev| {
@@ -208,8 +292,13 @@ fn main() {
             let next_i = MenuItem::with_id(app, "next", "Наступний трек", true, None::<&str>)?;
             let prev_i = MenuItem::with_id(app, "prev", "Попередній трек", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
+            let update_i = MenuItem::with_id(app, "update", "Перевірити оновлення", true, None::<&str>)?;
+            let sep2 = PredefinedMenuItem::separator(app)?;
             let quit_i = MenuItem::with_id(app, "quit", "Вийти", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&toggle_i, &play_i, &next_i, &prev_i, &sep, &quit_i])?;
+            let menu = Menu::with_items(
+                app,
+                &[&toggle_i, &play_i, &next_i, &prev_i, &sep, &update_i, &sep2, &quit_i],
+            )?;
 
             TrayIconBuilder::with_id("tray")
                 .icon(app.default_window_icon().unwrap().clone())
@@ -221,6 +310,9 @@ fn main() {
                     "play" => player(app, Player::PlayPause),
                     "next" => player(app, Player::Next),
                     "prev" => player(app, Player::Prev),
+                    "update" => {
+                        tauri::async_runtime::spawn(check_update(app.clone(), true));
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -237,6 +329,7 @@ fn main() {
                 .build(app)?;
 
             trim_after_startup(app.handle().clone());
+            auto_update(app.handle().clone());
             Ok(())
         })
         // Close button hides to tray; music keeps playing.

@@ -52,6 +52,18 @@
       "deb": {
         "depends": []
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA3MUYzODNBOTlCNjI0QzYKUldUR0pMYVpPamdmQjJaTEE3N0FXUUx0NnMyNi9tWWZPV1RNbXR4QmxWZEsrenVQc1Z6UWg4a0gK",
+      "endpoints": [
+        "https://github.com/kiptykDima/youtube-music-desktop/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
